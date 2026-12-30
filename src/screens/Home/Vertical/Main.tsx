@@ -108,16 +108,16 @@ const SettingPage = () => {
 }
 
 const viewMap: Record<CommonState['navActiveId'], number> = {
-  nav_discover: 0,
-  nav_search: 1,
+  nav_search: 0,
+  nav_discover: 1,
   nav_songlist: 2,
   nav_love: 3,
   download: 4,
   nav_setting: 5,
 }
 const indexMap = [
-  'nav_discover',
   'nav_search',
+  'nav_discover',
   'nav_songlist',
   'nav_love',
   'download',
@@ -181,11 +181,11 @@ const Main = () => {
       scrollEnabled={canSwipePages && settingState.setting['common.homePageScroll']}
       style={styles.pagerView}
     >
-      <View collapsable={false} key="nav_discover" style={styles.pageStyle}>
-        <DiscoverPage />
-      </View>
       <View collapsable={false} key="nav_search" style={styles.pageStyle}>
         <SearchPage />
+      </View>
+      <View collapsable={false} key="nav_discover" style={styles.pageStyle}>
+        <DiscoverPage />
       </View>
       <View collapsable={false} key="nav_songlist" style={styles.pageStyle}>
         <MylistPage />

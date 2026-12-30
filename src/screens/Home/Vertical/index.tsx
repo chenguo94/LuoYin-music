@@ -56,25 +56,17 @@ export default () => {
             pointerEvents={hideDock ? 'none' : 'box-none'}
             importantForAccessibility={hideDock ? 'no-hide-descendants' : 'auto'}
             style={[
-              wide ? styles.wideDock : styles.dock,
+              wide ? styles.wideDock : [styles.dock, {
+                backgroundColor: theme['c-content-background'],
+                borderTopLeftRadius: 14,
+                borderTopRightRadius: 14,
+              }],
               pinnedDockPosition,
               gestureSafeBottom > 0 && { paddingBottom: gestureSafeBottom },
               hideDock && styles.hidden,
             ]}
             onLayout={event => { setDockHeight(event.nativeEvent.layout.height) }}
           >
-            {!wide && !hideDock && gestureSafeBottom > 0 ? (
-              <View
-                pointerEvents="none"
-                style={[
-                  styles.dockBottomSkirt,
-                  {
-                    height: gestureSafeBottom + 2,
-                    backgroundColor: theme['c-content-background'],
-                  },
-                ]}
-              />
-            ) : null}
             <PlayerBar isHome />
             {navigationPosition == 'bottom' ? (unifiedBottomNav ? <BottomNav /> : <SplitBottomNav />) : null}
           </View>
@@ -91,6 +83,5 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0, overflow: 'hidden' },
   wideDock: { paddingTop: 8, flexShrink: 0 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 8 },
-  dockBottomSkirt: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   hidden: { opacity: 0 },
 })

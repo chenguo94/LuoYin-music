@@ -2,6 +2,10 @@ package cn.toside.music.mobile;
 
 import com.reactnativenavigation.NavigationActivity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.app.ActivityManager;
 import com.guichaguri.trackplayer.service.MusicService;
 import android.os.Bundle;
@@ -36,6 +40,7 @@ public class MainActivity extends NavigationActivity {
     super.onCreate(savedInstanceState);
     dispatchNotificationAction(getIntent());
     GestureBarColor.installEdgeToEdge(this);
+    requestDesktopPinOnce();
     // 复用现有 AndroidX 分发器；仅设置详情启用，其他页面仍交给 RNN。
     settingsBack = new OnBackPressedCallback(false) {
       @Override
@@ -74,6 +79,30 @@ public class MainActivity extends NavigationActivity {
     if (action == null || action.isEmpty()) return;
     intent.removeExtra(NOTIFICATION_ACTION_KEY);
     LyricModule.dispatchNotificationAction(this, action);
+  }
+
+  // 首次启动向 launcher 申请把启动图标钉到桌面（Trebuchet 的自动落桌不可靠）。
+  // 请求只能发一次，用户取消就不再骚扰；不支持钉图的 launcher（isRequestPinShortcutSupported=false）静默跳过。
+  private void requestDesktopPinOnce() {
+    try {
+      SharedPreferences prefs = getSharedPreferences("desktop_pin", MODE_PRIVATE);
+      if (prefs.getBoolean("requested", false)) return;
+      prefs.edit().putBoolean("requested", true).apply();
+      if (Build.VERSION.SDK_INT < 26) return;
+      ShortcutManager sm = getSystemService(ShortcutManager.class);
+      if (sm == null || !sm.isRequestPinShortcutSupported()) return;
+      Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+      if (launch == null) return;
+      String label = String.valueOf(getApplicationInfo().loadLabel(getPackageManager()));
+      ShortcutInfo shortcut = new ShortcutInfo.Builder(this, "desktop_icon")
+          .setShortLabel(label)
+          .setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+          .setIntent(launch)
+          .build();
+      sm.requestPinShortcut(shortcut, null);
+    } catch (Exception unavailable) {
+      // launcher 异常或资源缺失时跳过，不阻塞应用启动
+    }
   }
 
   private void updateSettingsBackEnabled() {
