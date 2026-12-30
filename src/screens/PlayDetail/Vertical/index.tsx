@@ -42,7 +42,7 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
   const t = useI18n()
   const theme = useTheme()
   const navBarHeight = useNavigationBarHeight()
-  const { width: winWidth } = useWindowSize()
+  const { width: winWidth, height: winHeight } = useWindowSize()
   const [pagerMoving, setPagerMoving] = useState(false)
   const lyricVisible = pageIndex == 1 || pagerMoving
   useKeepLyricsAwake(pageIndex == 1)
@@ -53,44 +53,48 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
     page: pageIndex,
     onPageChange,
     winWidth,
+    winHeight,
     onPageMoving: setPagerMoving,
   })
 
   return (
-    <Animated.View {...panHandlers} style={[styles.dismissWrap, { backgroundColor: theme['c-primary-bg'], transform: [{ translateY: dismissY }] }]}>
+    <Animated.View {...panHandlers} style={[styles.dismissWrap, { backgroundColor: theme['c-primary-bg'] }]}>
+      {/* 背景不随下滑移动：拖动时露出的是模糊背景而非窗口黑底 */}
       <PlayBg lyricActive={pageIndex == 1} />
-      <Header />
-      <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
-        <View style={styles.pagerClip}>
-          <Animated.View style={[styles.pagerRow, { transform: [{ translateX: dragX }] }]}>
-            <View collapsable={false} style={styles.pagerPage}>
-              <Pic componentId={componentId} />
-            </View>
-            <View collapsable={false} style={styles.pagerPage}>
-              <Lyric active={lyricVisible} />
-            </View>
-          </Animated.View>
+      <Animated.View style={[styles.dismissContent, { transform: [{ translateY: dismissY }] }]}>
+        <Header />
+        <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
+          <View style={styles.pagerClip}>
+            <Animated.View style={[styles.pagerRow, { transform: [{ translateX: dragX }] }]}>
+              <View collapsable={false} style={styles.pagerPage}>
+                <Pic componentId={componentId} />
+              </View>
+              <View collapsable={false} style={styles.pagerPage}>
+                <Lyric active={lyricVisible} />
+              </View>
+            </Animated.View>
+          </View>
+          <View style={styles.pageIndicator}>
+            {[t('play_detail_page_cover'), t('play_detail_page_lyric')].map((label, index) => {
+              const active = pageIndex == index
+              return (
+                <Button
+                  key={label}
+                  accessibilityRole="tab"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
+                  style={styles.pageIndicatorItem}
+                  ripple={null}
+                  onPress={() => { onPageChange(index) }}
+                >
+                  <PageDot active={active} />
+                </Button>
+              )
+            })}
+          </View>
+          <Player />
         </View>
-        <View style={styles.pageIndicator}>
-          {[t('play_detail_page_cover'), t('play_detail_page_lyric')].map((label, index) => {
-            const active = pageIndex == index
-            return (
-              <Button
-                key={label}
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: active }}
-                style={styles.pageIndicatorItem}
-                ripple={null}
-                onPress={() => { onPageChange(index) }}
-              >
-                <PageDot active={active} />
-              </Button>
-            )
-          })}
-        </View>
-        <Player />
-      </View>
+      </Animated.View>
     </Animated.View>
   )
 })
@@ -99,6 +103,9 @@ const styles = createStyle({
   dismissWrap: {
     flex: 1,
     overflow: 'hidden',
+  },
+  dismissContent: {
+    flex: 1,
   },
   container: {
     flex: 1,
