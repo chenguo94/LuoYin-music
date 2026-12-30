@@ -1,5 +1,5 @@
-import { memo, useRef, useEffect } from 'react'
-import { Animated, View } from 'react-native'
+import { memo, useRef, useEffect, useMemo } from 'react'
+import { Animated, Easing, PanResponder, View } from 'react-native'
 
 import Header from './components/Header'
 // import Aside from './components/Aside'
@@ -19,6 +19,8 @@ import { useI18n } from '@/lang'
 import Button from '@/components/common/Button'
 import { useMotion } from '@/utils/useMotion'
 import { Q_UI } from '@/theme/ui'
+import { pop } from '@/navigation'
+import commonState from '@/store/common/state'
 
 const PageDot = ({ active }: { active: boolean }) => {
   const theme = useTheme()
@@ -40,13 +42,50 @@ const PageDot = ({ active }: { active: boolean }) => {
 
 export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayerProps) => {
   const t = useI18n()
+  const theme = useTheme()
   const navBarHeight = useNavigationBarHeight()
   const pagerViewRef = useRef<PagerView>(null)
   const { lyricVisible, onPageScrollStateChanged } = useLyricPager(pageIndex)
   useKeepLyricsAwake(pageIndex == 1)
+  const motion = useMotion()
+
+  // 下滑收回：跟手拖动整屏，松手超过阈值(130px或下甩速度0.6)滑出并pop，否则弹回。
+  // 只在无滚动容器认领手势的区域生效（封面页/控制区）；歌词页的ScrollView会先认领垂直手势，
+  // 歌词页下滑仍是滚动歌词。动画全程原生驱动。
+  const dismissY = useRef(new Animated.Value(0)).current
+  const dismissPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 14 && gesture.dy > Math.abs(gesture.dx) * 1.4,
+    onPanResponderGrant: () => { dismissY.stopAnimation() },
+    onPanResponderMove: (_, gesture) => { dismissY.setValue(Math.max(0, gesture.dy)) },
+    onPanResponderRelease: (_, gesture) => {
+      const shouldDismiss = gesture.dy > 130 || gesture.vy > 0.6
+      if (shouldDismiss) {
+        const finish = () => { void pop(commonState.componentIds.playDetail!) }
+        if (!motion) { finish(); return }
+        Animated.timing(dismissY, {
+          toValue: 1400,
+          duration: 240,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+          isInteraction: false,
+        }).start(finish)
+      } else {
+        if (!motion) { dismissY.setValue(0); return }
+        Animated.spring(dismissY, {
+          toValue: 0,
+          stiffness: 320,
+          damping: 30,
+          useNativeDriver: true,
+        }).start()
+      }
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(dismissY, { toValue: 0, stiffness: 320, damping: 30, useNativeDriver: true }).start()
+    },
+  }), [dismissY, motion])
 
   return (
-    <>
+    <Animated.View {...dismissPan.panHandlers} style={[styles.dismissWrap, { backgroundColor: theme['c-primary-bg'], transform: [{ translateY: dismissY }] }]}>
       <PlayBg lyricActive={pageIndex == 1} />
       <Header />
       <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
@@ -85,11 +124,14 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
         </View>
         <Player />
       </View>
-    </>
+    </Animated.View>
   )
 })
 
 const styles = createStyle({
+  dismissWrap: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     flexDirection: 'column',
