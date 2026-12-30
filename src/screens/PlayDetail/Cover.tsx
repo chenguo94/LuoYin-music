@@ -79,7 +79,7 @@ const LyricWindow = () => {
     {visible.map(index => {
       const item = lines[index]
       const current = index == line
-      return <Pressable key={index} hitSlop={4} accessibilityRole="button" onPress={() => { global.app_event.setProgress(item.time) }} style={styles.lyricRow}>
+      return <Pressable key={index} hitSlop={4} accessibilityRole="button" onPress={() => { global.app_event.setProgress(item.time / 1000) }} style={styles.lyricRow}>
         <TimedLyricText words={current ? matchingWords(timed, item) : undefined} time={item.time}>
           <Text size={size} numberOfLines={1} style={[styles.lyricText, { fontFamily }]} color={current ? theme['q-lyric-sung'] : theme['q-lyric-pending']}>{item.text}</Text>
         </TimedLyricText>
