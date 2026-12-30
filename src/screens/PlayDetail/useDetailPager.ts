@@ -9,13 +9,18 @@ interface Options {
   page: number
   onPageChange: (page: number) => void
   winWidth: number
+  winHeight: number
   onPageMoving?: (moving: boolean) => void
 }
+
+// 转场底板恢复参数，与 navigation.ts getPlayDetailAnimations 的 backdrop 保持一致
+const BACKDROP_SCALE = 0.94
+const BACKDROP_ALPHA = 0.55
 
 // 详情页统一手势：横滑翻页与下滑收回共用同一条 PanResponder，在捕获阶段按方向判别
 // （横=翻页跟手，纵=收回详情页），不再依赖 PagerView 的原生截胡，从机制上避免两套
 // 手势打架。歌词页的纵向滚动留给歌词 FlatList：纵判别只在封面页生效。
-export default ({ page, onPageChange, winWidth, onPageMoving }: Options) => {
+export default ({ page, onPageChange, winWidth, winHeight, onPageMoving }: Options) => {
   const motion = useMotion()
   const dragX = useRef(new Animated.Value(0)).current
   const dismissY = useRef(new Animated.Value(0)).current
@@ -102,15 +107,30 @@ export default ({ page, onPageChange, winWidth, onPageMoving }: Options) => {
       } else {
         const shouldDismiss = gesture.dy > 130 || gesture.vy > 0.6
         if (shouldDismiss) {
-          const finish = () => { void pop(commonState.componentIds.playDetail!) }
-          if (!motion) { finish(); return }
-          Animated.timing(dismissY, {
-            toValue: 1400,
-            duration: 240,
-            easing: Easing.in(Easing.quad),
-            useNativeDriver: true,
-            isInteraction: false,
-          }).start(finish)
+          // 方案A：跳过JS滑出段，pop 转场原生单条动画直接从手指位置接着演——
+          // 内容层自带 dismissY 偏移，原生 exit 只需补完剩余行程（0→剩余距离），
+          // 与 Home 底板恢复（scale 0.94 / alpha 0.55 → 1）同帧同框，无黑屏真空期。
+          // 开销：松手后零 JS 动画，仅一次桥调用。
+          const currentY = Math.max(0, gesture.dy)
+          const remaining = Math.max(1, winHeight - currentY)
+          const duration = Math.round(Math.min(320, Math.max(140, remaining / 2)))
+          const ease = { type: 'fastOutSlowIn' } as const
+          void pop(commonState.componentIds.playDetail!, {
+            animations: {
+              pop: {
+                content: {
+                  exit: {
+                    translationY: { from: 0, to: remaining, duration, interpolation: ease },
+                  },
+                  enter: {
+                    scaleX: { from: BACKDROP_SCALE, to: 1, duration, interpolation: ease },
+                    scaleY: { from: BACKDROP_SCALE, to: 1, duration, interpolation: ease },
+                    alpha: { from: BACKDROP_ALPHA, to: 1, duration, interpolation: ease },
+                  },
+                },
+              },
+            },
+          })
         } else {
           if (!motion) { dismissY.setValue(0); return }
           Animated.spring(dismissY, {
@@ -130,7 +150,7 @@ export default ({ page, onPageChange, winWidth, onPageMoving }: Options) => {
         Animated.spring(dismissY, { toValue: 0, stiffness: 320, damping: 30, useNativeDriver: true }).start()
       }
     },
-  }), [winWidth, motion, dragX, dismissY])
+  }), [winWidth, winHeight, motion, dragX, dismissY])
 
   return { dragX, dismissY, panHandlers: panResponder.panHandlers }
 }
