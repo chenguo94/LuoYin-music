@@ -223,16 +223,20 @@ export default () => {
       return
     }
     let focusFrame = 0
-    const tryConsumeFocus = () => {
-      if (commonState.navActiveId != 'nav_search') return
-      if (!takeSearchFocusRequest()) return
+    const scheduleFocus = () => {
       cancelAnimationFrame(focusFrame)
       focusFrame = requestAnimationFrame(() => {
         headerBarRef.current?.focus()
       })
     }
+    const tryConsumeFocus = () => {
+      if (commonState.navActiveId != 'nav_search') return
+      takeSearchFocusRequest()
+      scheduleFocus()
+    }
     const unsubscribe = onSearchFocusRequest(tryConsumeFocus)
-    tryConsumeFocus()
+    // 每次进入搜索页都默认拉起键盘，不依赖显式的焦点请求。
+    scheduleFocus()
     return () => {
       unsubscribe()
       cancelAnimationFrame(focusFrame)
