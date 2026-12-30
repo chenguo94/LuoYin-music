@@ -1,4 +1,4 @@
-import { memo, useRef, useEffect, useMemo, useState } from 'react'
+import { memo, useRef, useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 
 import Header from './components/Header'
