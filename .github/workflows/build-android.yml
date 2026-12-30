@@ -31,7 +31,8 @@ jobs:
           "$SDKM" "platforms;android-36" "build-tools;35.0.0" "ndk;26.1.10909125" > /dev/null
 
       - name: Install dependencies
-        run: npm ci
+        timeout-minutes: 12
+        run: npm ci --no-audit --no-fund --registry=https://registry.npmmirror.com
 
       - name: Lint source
         run: npm run lint
