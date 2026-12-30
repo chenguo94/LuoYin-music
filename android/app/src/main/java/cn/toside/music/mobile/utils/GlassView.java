@@ -762,7 +762,8 @@ public class GlassView extends ReactViewGroup implements ViewTreeObserver.OnPreD
     }
     paint.setShader(null);
     paint.setStyle(Paint.Style.FILL);
-    paint.setColor(dark ? Color.argb(244, 20, 24, 30) : Color.argb(246, 250, 251, 253));
+    // 流畅模式回退：没有模糊但要保留半透明悬浮质感（网易云式微透），压太低会伤文字对比
+    paint.setColor(dark ? Color.argb(228, 20, 24, 30) : Color.argb(230, 250, 251, 253));
     canvas.drawRect(bounds, paint);
   }
 

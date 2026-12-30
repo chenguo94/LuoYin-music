@@ -103,6 +103,7 @@ const NavItem = memo(({ id, icon, label, active, onSelectTab }: NavItemProps) =>
 export default memo(() => {
   const activeId = useNavActiveId()
   const { isCar } = useAdaptiveLayout()
+  const theme = useTheme()
   const standaloneReturn = useStandaloneSettingReturn()
   const resolvedActiveId = activeId == 'nav_setting' && standaloneReturn ? standaloneReturn : activeId
 
@@ -112,7 +113,12 @@ export default memo(() => {
   }, [])
 
   return (
-    <View style={[styles.container, isCar && { minHeight: 68 }]}>
+    <View style={[
+      styles.container,
+      isCar && { minHeight: 68 },
+      // 通栏半透明落地：滚动内容从图标行后面透出来，网易云式悬浮
+      { backgroundColor: theme.isDark ? 'rgba(20, 24, 30, 0.88)' : 'rgba(250, 251, 253, 0.88)' },
+    ]}>
       {MOBILE_NAV.map((item) => (
         <NavItem
           key={item.id}
@@ -134,6 +140,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 4,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
   },
   touchTarget: {
     flex: 1,

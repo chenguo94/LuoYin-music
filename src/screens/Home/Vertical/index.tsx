@@ -9,7 +9,6 @@ import Aside from '../Horizontal/Aside'
 import useAdaptiveLayout from '@/utils/hooks/useAdaptiveLayout'
 import FloatingNav from './FloatingNav'
 import { useKeyboard } from '@/utils/hooks'
-import { useTheme } from '@/store/theme/hook'
 import { useStableNavigationBarHeight } from '@/store/common/hook'
 import { useSettingValue } from '@/store/setting/hook'
 
@@ -20,7 +19,6 @@ export default () => {
   const { keyboardShown } = useKeyboard()
   const navBarHeight = useStableNavigationBarHeight()
   const unifiedBottomNav = useSettingValue('common.unifiedBottomNav')
-  const theme = useTheme()
   // 窗口随键盘缩放时，贴底的播放条和导航会被顶到键盘上方遮住搜索结果。
   const hideDock = !wide && keyboardShown
   const gestureSafeBottom = Math.max(0, navBarHeight - 4)
@@ -56,11 +54,7 @@ export default () => {
             pointerEvents={hideDock ? 'none' : 'box-none'}
             importantForAccessibility={hideDock ? 'no-hide-descendants' : 'auto'}
             style={[
-              wide ? styles.wideDock : [styles.dock, {
-                backgroundColor: theme['c-content-background'],
-                borderTopLeftRadius: 14,
-                borderTopRightRadius: 14,
-              }],
+              wide ? styles.wideDock : styles.dock,
               pinnedDockPosition,
               gestureSafeBottom > 0 && { paddingBottom: gestureSafeBottom },
               hideDock && styles.hidden,
