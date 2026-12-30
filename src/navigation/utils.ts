@@ -1,4 +1,5 @@
 import { Navigation } from 'react-native-navigation'
+import type { Options } from 'react-native-navigation'
 import {
   VERSION_MODAL,
   PACT_MODAL,
@@ -11,7 +12,7 @@ export const getStatusBarStyle = (isDark: boolean) => isDark ? 'light' : 'dark'
 
 export const dismissOverlay = async(compId: string) => Navigation.dismissOverlay(compId)
 
-export const pop = async(compId: string, options?: Navigation.Options) => Navigation.pop(compId, options)
+export const pop = async(compId: string, options?: Options) => Navigation.pop(compId, options)
 export const popToRoot = async(compId: string) => Navigation.popToRoot(compId)
 export const popTo = async(compId: string) => Navigation.popTo(compId)
 
