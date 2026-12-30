@@ -56,7 +56,7 @@ const CoverArt = ({ componentId, size }: { componentId: string, size: number }) 
   </Animated.View>
 }
 
-const LyricWindow = () => {
+const LyricWindow = ({ onPageChange }: { onPageChange: () => void }) => {
   const t = useI18n()
   const theme = useTheme()
   const music = usePlayerMusicInfo()
@@ -75,17 +75,17 @@ const LyricWindow = () => {
     </View>
   }
 
-  return <View style={styles.lyricWindow}>
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('play_detail_page_lyric')} onPress={() => { onPageChange() }} style={styles.lyricWindow}>
     {visible.map(index => {
       const item = lines[index]
       const current = index == line
-      return <Pressable key={index} hitSlop={4} accessibilityRole="button" onPress={() => { global.app_event.setProgress(item.time / 1000) }} style={styles.lyricRow}>
+      return <View key={index} style={styles.lyricRow}>
         <TimedLyricText words={current ? matchingWords(timed, item) : undefined} time={item.time}>
           <Text size={size} numberOfLines={1} style={[styles.lyricText, { fontFamily }]} color={current ? theme['q-lyric-sung'] : theme['q-lyric-pending']}>{item.text}</Text>
         </TimedLyricText>
-      </Pressable>
+      </View>
     })}
-  </View>
+  </Pressable>
 }
 
 const PageDot = ({ active }: { active: boolean }) => {
@@ -142,7 +142,7 @@ export default memo(({ componentId, page, onPageChange }: PagedPlayerProps) => {
                 <View style={styles.stage} onLayout={onLayout}>
                   <View style={styles.coverCenter}><CoverArt componentId={componentId} size={size} /></View>
                 </View>
-                <LyricWindow />
+                <LyricWindow onPageChange={() => { onPageChange(1) }} />
               </View>
               <View key="lyrics" collapsable={false} style={styles.pageCell}>
                 <Lyric active={lyricVisible} immersive />
