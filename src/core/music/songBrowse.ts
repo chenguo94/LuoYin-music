@@ -90,7 +90,7 @@ export const createBrowseTask = (target: BrowseTarget, page: number) => {
       if (body?.code != 0 || body.req?.code != 0 || !Array.isArray(data?.songList) || !Number.isFinite(Number(data.totalNum))) throw new SongBrowseError('failed')
       const tracks = data.songList.map((row: any) => row.songInfo)
       tracks.sort((a: any, b: any) => (a.index_cd - b.index_cd) || (a.index_album - b.index_album))
-      const songs = convert(musicSdk.tx.musicSearch.handleResult(tracks))
+      const songs = convert(musicSdk.tx.musicSearch.handleResult(tracks) as any[])
       if (songs.length != data.songList.length || (!songs.length && page * 100 < data.totalNum)) throw new SongBrowseError('failed')
       return { songs, hasMore: page * 100 < data.totalNum }
     }

@@ -146,7 +146,7 @@ android {
         abi {
             reset()
             enable enableSeparateBuildPerCPUArchitecture
-            universalApk true  // If true, also generate a universal APK
+            universalApk false  // 只出arm64包，universal按需临时打开
             include (*reactNativeArchitectures())
         }
     }

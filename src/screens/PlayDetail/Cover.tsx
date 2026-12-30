@@ -70,9 +70,11 @@ const LyricWindow = () => {
   const visible = instrumental || !lines.length ? [] : [line - 1, line, line + 1].filter(index => index >= 0 && index < lines.length)
   const size = Math.max(14, Math.min(20, fontSize / 10 + 5))
 
-  if (!visible.length) return <View style={styles.lyricEmpty}>
-    <Text size={14} color={theme['q-text-secondary']}>{t(instrumental ? 'mobile_instrumental' : 'mobile_no_lyrics')}</Text>
-  </View>
+  if (!visible.length) {
+    return <View style={styles.lyricEmpty}>
+      <Text size={14} color={theme['q-text-secondary']}>{t(instrumental ? 'mobile_instrumental' : 'mobile_no_lyrics')}</Text>
+    </View>
+  }
 
   return <View style={styles.lyricWindow}>
     {visible.map(index => {
