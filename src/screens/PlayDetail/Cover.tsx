@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react'
-import { Animated, Pressable, StyleSheet, View } from 'react-native'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, View } from 'react-native'
 import PagerView from 'react-native-pager-view'
 
 import Image from '@/components/common/Image'
@@ -11,7 +11,7 @@ import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useNavigationBarHeight, useStatusbarHeight } from '@/store/common/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { useWindowSize, useLayout } from '@/utils/hooks'
-import { useNavigationComponentDidAppear } from '@/navigation'
+import { useNavigationComponentDidAppear, pop } from '@/navigation'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import commonState from '@/store/common/state'
 import { useTrackChangeAnimation } from '@/components/player/useTrackChangeAnimation'
@@ -115,58 +115,98 @@ export default memo(({ componentId, page, onPageChange }: PagedPlayerProps) => {
   const pagerRef = useRef<PagerView>(null)
   const { lyricVisible, onPageScrollStateChanged } = useLyricPager(page)
   useKeepLyricsAwake(page == 1)
+  const motion = useMotion()
+
+  // 下滑收回：与 Vertical 布局同款手势（130px或下甩0.6）。捕获阶段在封面页先认领纵向
+  // 拖动（dy>dx*1.4），盖过 PagerView 原生截胡，大部分区域生效；左划翻页走横向判别
+  // 不受影响。歌词页的 FlatList 先认领垂直手势，下滑仍是滚动歌词。动画全程原生驱动。
+  const dismissY = useRef(new Animated.Value(0)).current
+  const dismissPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, gesture) => page == 0 && gesture.dy > 14 && gesture.dy > Math.abs(gesture.dx) * 1.4,
+    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 14 && gesture.dy > Math.abs(gesture.dx) * 1.4,
+    onPanResponderGrant: () => { dismissY.stopAnimation() },
+    onPanResponderMove: (_, gesture) => { dismissY.setValue(Math.max(0, gesture.dy)) },
+    onPanResponderRelease: (_, gesture) => {
+      const shouldDismiss = gesture.dy > 130 || gesture.vy > 0.6
+      if (shouldDismiss) {
+        const finish = () => { void pop(commonState.componentIds.playDetail!) }
+        if (!motion) { finish(); return }
+        Animated.timing(dismissY, {
+          toValue: 1400,
+          duration: 240,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+          isInteraction: false,
+        }).start(finish)
+      } else {
+        if (!motion) { dismissY.setValue(0); return }
+        Animated.spring(dismissY, {
+          toValue: 0,
+          stiffness: 320,
+          damping: 30,
+          useNativeDriver: true,
+        }).start()
+      }
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(dismissY, { toValue: 0, stiffness: 320, damping: 30, useNativeDriver: true }).start()
+    },
+  }), [dismissY, motion, page])
 
   const size = stageHeight > 0
     ? Math.max(140, Math.min(winWidth - 56, stageHeight - 12, 420))
     : Math.max(140, Math.min(winWidth * 0.76, (winHeight - statusBarHeight - HEADER_HEIGHT) * 0.52, 420))
 
-  return <>
-    <ImmersivePlayBg lyricActive={page == 1} />
-    <Header />
-    <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
-      <PagerView
-        ref={pagerRef}
-        style={styles.pager}
-        initialPage={page}
-        offscreenPageLimit={1}
-        onPageSelected={({ nativeEvent }) => { onPageChange(nativeEvent.position) }}
-        onPageScrollStateChanged={onPageScrollStateChanged}
-      >
-        <View key="cover" collapsable={false} style={styles.pageCell}>
-          <View style={styles.stage} onLayout={onLayout}>
-            <View style={styles.coverCenter}><CoverArt componentId={componentId} size={size} /></View>
+  return (
+    <Animated.View {...dismissPan.panHandlers} style={[styles.dismissWrap, { transform: [{ translateY: dismissY }] }]}>
+      <ImmersivePlayBg lyricActive={page == 1} />
+      <Header />
+      <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
+        <PagerView
+          ref={pagerRef}
+          style={styles.pager}
+          initialPage={page}
+          offscreenPageLimit={1}
+          onPageSelected={({ nativeEvent }) => { onPageChange(nativeEvent.position) }}
+          onPageScrollStateChanged={onPageScrollStateChanged}
+        >
+          <View key="cover" collapsable={false} style={styles.pageCell} {...dismissPan.panHandlers}>
+            <View style={styles.stage} onLayout={onLayout}>
+              <View style={styles.coverCenter}><CoverArt componentId={componentId} size={size} /></View>
+            </View>
+            <LyricWindow />
           </View>
-          <LyricWindow />
+          <View key="lyrics" collapsable={false} style={styles.pageCell}>
+            <Lyric active={lyricVisible} immersive />
+          </View>
+        </PagerView>
+        <View style={styles.pageDots}>
+          {([t('play_detail_page_cover'), t('play_detail_page_lyric')] as const).map((label, index) => (
+            <Button
+              key={label}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: page == index }}
+              ripple={null}
+              style={styles.pageDotBtn}
+              onPress={() => { pagerRef.current?.setPage(index) }}
+            >
+              <PageDot active={page == index} />
+            </Button>
+          ))}
         </View>
-        <View key="lyrics" collapsable={false} style={styles.pageCell}>
-          <Lyric active={lyricVisible} immersive />
+        <View style={styles.player} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
+          <View style={styles.progress}><PlayInfo /></View>
+          <ControlBtn />
+          <MoreBtn />
         </View>
-      </PagerView>
-      <View style={styles.pageDots}>
-        {([t('play_detail_page_cover'), t('play_detail_page_lyric')] as const).map((label, index) => (
-          <Button
-            key={label}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: page == index }}
-            ripple={null}
-            style={styles.pageDotBtn}
-            onPress={() => { pagerRef.current?.setPage(index) }}
-          >
-            <PageDot active={page == index} />
-          </Button>
-        ))}
       </View>
-      <View style={styles.player} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
-        <View style={styles.progress}><PlayInfo /></View>
-        <ControlBtn />
-        <MoreBtn />
-      </View>
-    </View>
-  </>
+    </Animated.View>
+  )
 })
 
 const styles = StyleSheet.create({
+  dismissWrap: { flex: 1, overflow: 'hidden' },
   container: { flex: 1 },
   pager: { flex: 1 },
   pageCell: { flex: 1 },

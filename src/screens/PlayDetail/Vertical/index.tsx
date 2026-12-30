@@ -50,10 +50,12 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
   const motion = useMotion()
 
   // 下滑收回：跟手拖动整屏，松手超过阈值(130px或下甩速度0.6)滑出并pop，否则弹回。
-  // 只在无滚动容器认领手势的区域生效（封面页/控制区）；歌词页的ScrollView会先认领垂直手势，
-  // 歌词页下滑仍是滚动歌词。动画全程原生驱动。
+  // 捕获阶段在封面页先认领纵向拖动（dy>dx*1.4），盖过 PagerView 原生截胡与进度条等子层，
+  // 大部分区域都能生效；左划进歌词页走横向判别不受影响。歌词页的 FlatList 先认领垂直手势，
+  // 下滑仍是滚动歌词。动画全程原生驱动。
   const dismissY = useRef(new Animated.Value(0)).current
   const dismissPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, gesture) => pageIndex == 0 && gesture.dy > 14 && gesture.dy > Math.abs(gesture.dx) * 1.4,
     onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 14 && gesture.dy > Math.abs(gesture.dx) * 1.4,
     onPanResponderGrant: () => { dismissY.stopAnimation() },
     onPanResponderMove: (_, gesture) => { dismissY.setValue(Math.max(0, gesture.dy)) },
@@ -82,7 +84,7 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
     onPanResponderTerminate: () => {
       Animated.spring(dismissY, { toValue: 0, stiffness: 320, damping: 30, useNativeDriver: true }).start()
     },
-  }), [dismissY, motion])
+  }), [dismissY, motion, pageIndex])
 
   return (
     <Animated.View {...dismissPan.panHandlers} style={[styles.dismissWrap, { backgroundColor: theme['c-primary-bg'], transform: [{ translateY: dismissY }] }]}>
@@ -97,7 +99,7 @@ export default memo(({ componentId, page: pageIndex, onPageChange }: PagedPlayer
           onPageScrollStateChanged={onPageScrollStateChanged}
           style={styles.pagerView}
         >
-          <View collapsable={false}>
+          <View collapsable={false} {...dismissPan.panHandlers}>
             <Pic componentId={componentId} />
           </View>
           <View collapsable={false}>
