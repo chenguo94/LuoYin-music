@@ -121,6 +121,7 @@ export default memo(({ componentId, page, onPageChange }: PagedPlayerProps) => {
     page,
     onPageChange,
     winWidth,
+    winHeight,
     onPageMoving: setPagerMoving,
   })
 
@@ -129,50 +130,54 @@ export default memo(({ componentId, page, onPageChange }: PagedPlayerProps) => {
     : Math.max(140, Math.min(winWidth * 0.76, (winHeight - statusBarHeight - HEADER_HEIGHT) * 0.52, 420))
 
   return (
-    <Animated.View {...panHandlers} style={[styles.dismissWrap, { transform: [{ translateY: dismissY }] }]}>
+    <Animated.View {...panHandlers} style={styles.dismissWrap}>
+      {/* 背景不随下滑移动：拖动时露出的是模糊背景而非窗口黑底 */}
       <ImmersivePlayBg lyricActive={page == 1} />
-      <Header />
-      <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
-        <View style={styles.pagerClip}>
-          <Animated.View style={[styles.pagerRow, { transform: [{ translateX: dragX }] }]}>
-            <View key="cover" collapsable={false} style={styles.pageCell}>
-              <View style={styles.stage} onLayout={onLayout}>
-                <View style={styles.coverCenter}><CoverArt componentId={componentId} size={size} /></View>
+      <Animated.View style={[styles.dismissContent, { transform: [{ translateY: dismissY }] }]}>
+        <Header />
+        <View style={[styles.container, navBarHeight > 0 && { paddingBottom: Math.max(0, navBarHeight - 4) }]}>
+          <View style={styles.pagerClip}>
+            <Animated.View style={[styles.pagerRow, { transform: [{ translateX: dragX }] }]}>
+              <View key="cover" collapsable={false} style={styles.pageCell}>
+                <View style={styles.stage} onLayout={onLayout}>
+                  <View style={styles.coverCenter}><CoverArt componentId={componentId} size={size} /></View>
+                </View>
+                <LyricWindow />
               </View>
-              <LyricWindow />
-            </View>
-            <View key="lyrics" collapsable={false} style={styles.pageCell}>
-              <Lyric active={lyricVisible} immersive />
-            </View>
-          </Animated.View>
+              <View key="lyrics" collapsable={false} style={styles.pageCell}>
+                <Lyric active={lyricVisible} immersive />
+              </View>
+            </Animated.View>
+          </View>
+          <View style={styles.pageDots}>
+            {([t('play_detail_page_cover'), t('play_detail_page_lyric')] as const).map((label, index) => (
+              <Button
+                key={label}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: page == index }}
+                ripple={null}
+                style={styles.pageDotBtn}
+                onPress={() => { onPageChange(index) }}
+              >
+                <PageDot active={page == index} />
+              </Button>
+            ))}
+          </View>
+          <View style={styles.player} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
+            <View style={styles.progress}><PlayInfo /></View>
+            <ControlBtn />
+            <MoreBtn />
+          </View>
         </View>
-        <View style={styles.pageDots}>
-          {([t('play_detail_page_cover'), t('play_detail_page_lyric')] as const).map((label, index) => (
-            <Button
-              key={label}
-              accessibilityRole="tab"
-              accessibilityLabel={label}
-              accessibilityState={{ selected: page == index }}
-              ripple={null}
-              style={styles.pageDotBtn}
-              onPress={() => { onPageChange(index) }}
-            >
-              <PageDot active={page == index} />
-            </Button>
-          ))}
-        </View>
-        <View style={styles.player} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
-          <View style={styles.progress}><PlayInfo /></View>
-          <ControlBtn />
-          <MoreBtn />
-        </View>
-      </View>
+      </Animated.View>
     </Animated.View>
   )
 })
 
 const styles = StyleSheet.create({
   dismissWrap: { flex: 1, overflow: 'hidden' },
+  dismissContent: { flex: 1 },
   container: { flex: 1 },
   pagerClip: { flex: 1, overflow: 'hidden' },
   pagerRow: { width: '200%', height: '100%', flexDirection: 'row' },
