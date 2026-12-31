@@ -7,6 +7,7 @@ import Text from '@/components/common/Text'
 import { usePlayMusicInfo, usePlayerMusicInfo } from '@/store/player/hook'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
+import { useSettingValue } from '@/store/setting/hook'
 
 const SOURCE_LABELS: Record<string, string> = {
   tx: 'TX',
@@ -38,6 +39,8 @@ export default memo(({ compact = false, onPress }: { compact?: boolean, onPress?
   const t = useI18n()
   const playMusicInfo = usePlayMusicInfo()
   const playerMusicInfo = usePlayerMusicInfo()
+  const apiSource = useSettingValue('common.apiSource')
+  const backupSources = useSettingValue('common.apiBackupSources')
 
   const track = playMusicInfo.musicInfo
   if (!track) return null
@@ -51,7 +54,21 @@ export default memo(({ compact = false, onPress }: { compact?: boolean, onPress?
     : requestedSource
   const reqLabel = SOURCE_LABELS[requestedSource] ?? requestedSource.toUpperCase()
   const resLabel = SOURCE_LABELS[resolvedSource] ?? resolvedSource.toUpperCase()
-  const sourceLabel = resolvedSource != requestedSource ? `${reqLabel}→${resLabel}` : resLabel
+  let sourceLabel = resolvedSource != requestedSource ? `${reqLabel}→${resLabel}` : resLabel
+
+  // 线路主/备前缀，叫法与音质面板的线路状态同源（主源 / 备用源#N）：
+  // 官方直连、公共B站线路、缓存命中与跨会话曲目不标。
+  if (isCurrent) {
+    const actualApi = playerMusicInfo.apiSourceId
+    if (actualApi && !playerMusicInfo.isOfficialRoute && actualApi !== 'bilibili:public') {
+      if (actualApi === apiSource) {
+        sourceLabel = `${t('play_detail_source_primary')} ${sourceLabel}`
+      } else {
+        const order = backupSources.indexOf(actualApi)
+        if (order >= 0) sourceLabel = `${t('play_detail_source_backup', { order: order + 1 })} ${sourceLabel}`
+      }
+    }
+  }
   const qualityLabel = quality ? getQualityLabel(t, quality) : ''
 
   const content = (

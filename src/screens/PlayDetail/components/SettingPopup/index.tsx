@@ -8,7 +8,6 @@ import SettingVolume from './settings/SettingVolume'
 import SettingPlaybackRate from './settings/SettingPlaybackRate'
 import SettingLrcFontSize from './settings/SettingLrcFontSize'
 import SettingLrcAlign from './settings/SettingLrcAlign'
-import SettingPlayQuality from './settings/SettingPlayQuality'
 import PlayerStyleSelector from '@/components/player/PlayerStyleSelector'
 import LyricFontSelector from '@/components/player/LyricFontSelector'
 
@@ -41,7 +40,6 @@ export default forwardRef<SettingPopupType, SettingPopupProps>(({ direction, ...
               <SettingLyricProgress />
               <SettingVolume />
               <SettingPlaybackRate />
-              <SettingPlayQuality />
               <SettingLrcFontSize direction={direction} />
               <LyricFontSelector />
               <SettingLrcAlign />

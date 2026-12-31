@@ -10,6 +10,7 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT as _HEADER_HEIGHT, NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import commonState from '@/store/common/state'
 import SettingPopup, { type SettingPopupType } from '../../components/SettingPopup'
+import SourcePopup, { type SourcePopupType } from '../../components/SourcePopup'
 import { useStatusbarHeight } from '@/store/common/hook'
 import Btn from './Btn'
 import TimeoutExitBtn from './TimeoutExitBtn'
@@ -29,6 +30,7 @@ const Title = () => {
 
 export default memo(({ immersive = false }: { immersive?: boolean }) => {
   const popupRef = useRef<SettingPopupType>(null)
+  const sourcePopupRef = useRef<SourcePopupType>(null)
   const statusBarHeight = useStatusbarHeight()
 
   const back = () => {
@@ -37,18 +39,23 @@ export default memo(({ immersive = false }: { immersive?: boolean }) => {
   const showSetting = () => {
     popupRef.current?.show()
   }
+  // 左上角音源徽章直达音源与音质面板（播放器设置走右上角滑杆入口）
+  const showSource = () => {
+    sourcePopupRef.current?.show()
+  }
 
   return (
     <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <StatusBar />
       <View style={styles.container}>
         <Btn icon="chevron-down" accessibilityLabel={global.i18n.t('back')} onPress={back} />
-        <PlaybackQualityBadge compact onPress={showSetting} />
+        <PlaybackQualityBadge compact onPress={showSource} />
         {immersive ? <View style={styles.spacer} /> : <Title />}
         <TimeoutExitBtn />
         <Btn icon="slider" accessibilityLabel={global.i18n.t('play_detail_setting_title')} onPress={showSetting} />
       </View>
       <SettingPopup ref={popupRef} direction="vertical" />
+      <SourcePopup ref={sourcePopupRef} direction="vertical" />
     </View>
   )
 })

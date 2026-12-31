@@ -11,11 +11,12 @@ import commonState from '@/store/common/state'
 import CommentBtn from './CommentBtn'
 import Btn from './Btn'
 import SettingPopup, { type SettingPopupType } from '../../components/SettingPopup'
+import SourcePopup, { type SourcePopupType } from '../../components/SourcePopup'
 import PlaybackQualityBadge from '../../components/PlaybackQualityBadge'
 
 export const HEADER_HEIGHT = scaleSizeH(_HEADER_HEIGHT)
 
-const Title = ({ onShowSetting }: { onShowSetting: () => void }) => {
+const Title = ({ onShowSource }: { onShowSource: () => void }) => {
   const theme = useTheme()
   const musicInfo = usePlayerMusicInfo()
 
@@ -24,7 +25,7 @@ const Title = ({ onShowSetting }: { onShowSetting: () => void }) => {
     <View style={styles.titleContent}>
       <View style={styles.titleRow}>
         <Text numberOfLines={1} style={styles.title} size={14}>{musicInfo.name}</Text>
-        <PlaybackQualityBadge compact onPress={onShowSetting} />
+        <PlaybackQualityBadge compact onPress={onShowSource} />
       </View>
       <Text numberOfLines={1} style={styles.title} size={12} color={theme['c-font-label']}>{musicInfo.singer}</Text>
     </View>
@@ -33,6 +34,7 @@ const Title = ({ onShowSetting }: { onShowSetting: () => void }) => {
 
 export default memo(() => {
   const popupRef = useRef<SettingPopupType>(null)
+  const sourcePopupRef = useRef<SourcePopupType>(null)
 
   const back = () => {
     void pop(commonState.componentIds.playDetail!)
@@ -40,16 +42,21 @@ export default memo(() => {
   const showSetting = () => {
     popupRef.current?.show()
   }
+  // 左上角音源徽章直达音源与音质面板（播放器设置走右上角滑杆入口）
+  const showSource = () => {
+    sourcePopupRef.current?.show()
+  }
 
   return (
     <View style={{ height: HEADER_HEIGHT }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <View style={styles.container}>
         <Btn icon="chevron-left" accessibilityLabel={global.i18n.t('back')} onPress={back} />
-        <Title onShowSetting={showSetting} />
+        <Title onShowSource={showSource} />
         <CommentBtn />
         <Btn icon="slider" accessibilityLabel={global.i18n.t('play_detail_setting_title')} onPress={showSetting} />
       </View>
       <SettingPopup ref={popupRef} position="left" direction="horizontal" />
+      <SourcePopup ref={sourcePopupRef} position="left" direction="horizontal" />
     </View>
   )
 })

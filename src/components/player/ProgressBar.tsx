@@ -41,6 +41,11 @@ const PreassBar = memo(({ onDragState, setDragProgress, onSetProgress }: {
     PanResponder.create({
       onStartShouldSetPanResponderCapture: (evt, gestureState) => true,
       onMoveShouldSetPanResponderCapture: (evt, gestureState) => true,
+      // 详情页统一手势（横向翻页）在捕获阶段先于本条应答，拖动到 dx>10 就会被抢走
+      // responder 导致进度条拖不动；外层抢占用前系统会先问现任能否移交：
+      // 横向主导（拖进度）拒绝移交，竖直方向（下滑收回详情页）放行。
+      onPanResponderTerminationRequest: (evt, gestureState) =>
+        Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
 
       // onMoveShouldSetPanResponder: () => true,
       onPanResponderMove: (evt, gestureState) => {
